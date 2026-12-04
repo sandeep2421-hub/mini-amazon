@@ -239,4 +239,5 @@ One `mysql:8.0` container hosts two logically isolated databases with zero cross
   - 8 Deep-Dive Technical Questions & Ideal Answers grounded in the exact codebase (`Microservices & Saga Pattern`, `Concurrency & Database`, `Frontend/UX`)
   - 1 "Gotcha" Distributed-Failure Question (network failure during compensation + reconciliation path via `saga_logs` and `stock_reservations`)
   - Tailored Software Engineering Internship Resume Bullet Points
+- **Local Windows Launcher Scripts**: Added `start.ps1` (one-command startup for MySQL check, `inventory-service`, `order-service`, and `frontend`) and `stop.ps1`.
 - **All 5 Phases Complete**: The repository is fully built, verified (`py_compile` + `next build`), and documented.

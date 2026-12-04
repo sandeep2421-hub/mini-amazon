@@ -25,3 +25,7 @@ yarn-error.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Local launcher logs & PID tracking
+.logs/
+.mini-amazon-pids.txt
