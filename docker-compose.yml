@@ -1,0 +1,84 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mini-amazon-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_secret_password}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root_secret_password}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - mini-amazon-net
+
+  inventory-service:
+    build:
+      context: ./inventory-service
+      dockerfile: Dockerfile
+    container_name: mini-amazon-inventory
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: mysql+pymysql://${INVENTORY_DB_USER:-inventory_user}:${INVENTORY_DB_PASSWORD:-inventory_secret_password}@mysql:3306/${INVENTORY_DB_NAME:-inventory_db}
+      SERVICE_NAME: inventory-service
+      PORT: 8000
+    ports:
+      - "${INVENTORY_SERVICE_PORT:-8002}:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - mini-amazon-net
+
+  order-service:
+    build:
+      context: ./order-service
+      dockerfile: Dockerfile
+    container_name: mini-amazon-order
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: mysql+pymysql://${ORDER_DB_USER:-order_user}:${ORDER_DB_PASSWORD:-order_secret_password}@mysql:3306/${ORDER_DB_NAME:-order_db}
+      INVENTORY_SERVICE_URL: ${INVENTORY_SERVICE_URL:-http://inventory-service:8000}
+      SERVICE_NAME: order-service
+      PORT: 8000
+    ports:
+      - "${ORDER_SERVICE_PORT:-8001}:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      inventory-service:
+        condition: service_started
+    networks:
+      - mini-amazon-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: mini-amazon-frontend
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_ORDER_API_URL: ${NEXT_PUBLIC_ORDER_API_URL:-http://localhost:8001}
+      NEXT_PUBLIC_INVENTORY_API_URL: ${NEXT_PUBLIC_INVENTORY_API_URL:-http://localhost:8002}
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      - order-service
+      - inventory-service
+    networks:
+      - mini-amazon-net
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  mini-amazon-net:
+    driver: bridge
